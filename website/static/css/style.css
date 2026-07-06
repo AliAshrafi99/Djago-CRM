@@ -1,0 +1,425 @@
+/* ==========================================================================
+   NEXORA — Header & Footer Kit — VARIANT 2
+   Theme: "Console" — a light, confident, dev-console feel. Paper-white
+   background, ink-black type, a signal-green accent borrowed from build
+   status / CI checks. Pill-shaped nav tabs, a live "status" indicator,
+   and a bold full-width CTA banner in the footer.
+
+   Customize by editing the tokens in :root — everything else references them.
+   ========================================================================== */
+
+:root {
+  /* --- Color tokens --- */
+  --bg: #f6f7f5;              /* cool paper, faint green-gray undertone */
+  --surface: #ffffff;
+  --ink: #14171a;             /* near-black, not pure black */
+  --muted: #6b7280;
+  --border: rgba(20, 23, 26, 0.1);
+
+  --accent: #17b26a;          /* signal green — "build passing" energy */
+  --accent-ink: #0e7a48;      /* darker green for text-on-light use */
+  --accent-soft: #e4f7ec;     /* pale green fill */
+
+  /* --- Type tokens --- */
+  --font-display: "Archivo", sans-serif;       /* logo, headline banner */
+  --font-body: "IBM Plex Sans", sans-serif;    /* nav, paragraphs */
+  --font-mono: "IBM Plex Mono", monospace;     /* status text, meta labels */
+
+  /* --- Layout tokens --- */
+  --container-width: 1160px;
+  --header-height: 78px;
+  --radius: 999px;            /* pill radius for nav / buttons */
+  --radius-sm: 8px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.container {
+  max-width: var(--container-width);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ==========================================================================
+   BRAND — shared between header and footer
+   ========================================================================== */
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.brand-name {
+  font-family: var(--font-display);
+  font-size: 1.28rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+/* Status pill — the signature motif: a live "all systems operational"
+   indicator, borrowed from CI / status-page UI. Reused (in different
+   sizes) in both the header and the footer. */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--accent-ink);
+}
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 0 rgba(23, 178, 106, 0.5);
+  animation: pulse-ring 2.2s ease-out infinite;
+}
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(23, 178, 106, 0.45); }
+  70% { box-shadow: 0 0 0 7px rgba(23, 178, 106, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(23, 178, 106, 0); }
+}
+
+/* ==========================================================================
+   HEADER
+   ========================================================================== */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.header-inner {
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.header-left .status-pill {
+  padding-left: 14px;
+  border-left: 1px solid var(--border);
+}
+@media (max-width: 860px) {
+  .header-left .status-pill { display: none; }
+}
+
+.main-nav {
+  display: flex;
+  align-items: center;
+}
+
+/* pill-tab nav track */
+.nav-menu {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 4px;
+}
+
+.nav-link {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 9px 18px;
+  border-radius: var(--radius);
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.nav-link:hover,
+.nav-link:focus-visible {
+  color: var(--ink);
+}
+
+.nav-link.is-active {
+  color: var(--bg);
+  background: var(--ink);
+}
+
+.nav-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* CTA button */
+.btn-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--ink);
+  padding: 11px 20px;
+  border-radius: var(--radius);
+  transition: background 0.18s ease, transform 0.18s ease;
+  white-space: nowrap;
+}
+.btn-cta svg {
+  transition: transform 0.18s ease;
+}
+.btn-cta:hover {
+  background: var(--accent-ink);
+  transform: translateY(-1px);
+}
+.btn-cta:hover svg {
+  transform: translateX(3px);
+}
+.btn-cta:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Mobile nav toggle */
+.nav-toggle {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: 34px;
+  height: 34px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+.nav-toggle span {
+  display: block;
+  height: 2px;
+  width: 100%;
+  background: var(--ink);
+  border-radius: 2px;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+.nav-toggle[aria-expanded="true"] span:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+.nav-toggle[aria-expanded="true"] span:nth-child(2) {
+  opacity: 0;
+}
+.nav-toggle[aria-expanded="true"] span:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+@media (max-width: 720px) {
+  .nav-toggle {
+    display: flex;
+  }
+  .btn-cta span {
+    display: none;
+  }
+  .btn-cta {
+    padding: 11px 14px;
+  }
+  .main-nav {
+    position: absolute;
+    top: var(--header-height);
+    left: 0;
+    right: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+  }
+  .main-nav.is-open {
+    max-height: 260px;
+  }
+  .nav-menu {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    background: none;
+    border: none;
+    padding: 8px 24px 16px;
+  }
+  .nav-link {
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+}
+
+/* ==========================================================================
+   FOOTER
+   ========================================================================== */
+
+.site-footer {
+  background: var(--surface);
+  border-top: 2px solid var(--ink);
+  margin-top: 80px;
+}
+
+/* Bold banner — the second signature element: a confident, full-width
+   call to action above the standard link columns. */
+.footer-banner {
+  border-bottom: 1px solid var(--border);
+}
+.footer-banner-inner {
+  padding: 56px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.footer-banner-heading {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  letter-spacing: -0.01em;
+  margin: 0;
+  max-width: 560px;
+}
+.footer-banner-heading span {
+  color: var(--accent-ink);
+}
+
+.footer-inner {
+  padding: 56px 24px 40px;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: 40px;
+}
+
+.footer-brand .brand {
+  margin-bottom: 14px;
+}
+
+.footer-tagline {
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--muted);
+  max-width: 320px;
+  margin: 0 0 20px;
+}
+
+.footer-social {
+  display: flex;
+  gap: 10px;
+}
+.footer-social a {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--muted);
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.footer-social a:hover {
+  color: var(--ink);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.footer-heading {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 16px;
+}
+
+.footer-col ul li + li {
+  margin-top: 12px;
+}
+
+.footer-col a,
+.footer-col span {
+  font-size: 0.92rem;
+  color: var(--muted);
+  transition: color 0.2s ease;
+}
+.footer-col a:hover,
+.footer-col a:focus-visible {
+  color: var(--ink);
+}
+
+.footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 20px 24px 28px;
+  border-top: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+@media (max-width: 860px) {
+  .footer-inner {
+    grid-template-columns: 1fr 1fr;
+  }
+  .footer-brand {
+    grid-column: 1 / -1;
+  }
+  .footer-banner-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+@media (max-width: 520px) {
+  .footer-inner {
+    grid-template-columns: 1fr;
+  }
+}
