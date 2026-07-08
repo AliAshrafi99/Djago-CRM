@@ -1,20 +1,16 @@
-/* ==========================================================================
-   NEXORA — Header & Footer Kit — VARIANT 2
-   Theme: "Console" — a light, confident, dev-console feel. Paper-white
-   background, ink-black type, a signal-green accent borrowed from build
-   status / CI checks. Pill-shaped nav tabs, a live "status" indicator,
-   and a bold full-width CTA banner in the footer.
 
-   Customize by editing the tokens in :root — everything else references them.
-   ========================================================================== */
 
-:root {
+
+
+
+
+   :root {
   /* --- Color tokens --- */
-  --bg: #f6f7f5;              /* cool paper, faint green-gray undertone */
-  --surface: #ffffff;
+  --bg: #E6F0FB;              /* cool paper, faint green-gray undertone */
+  --surface: #f7fafc;
   --ink: #14171a;             /* near-black, not pure black */
   --muted: #6b7280;
-  --border: rgba(20, 23, 26, 0.1);
+  --border: #AFCBF3;
 
   --accent: #17b26a;          /* signal green — "build passing" energy */
   --accent-ink: #0e7a48;      /* darker green for text-on-light use */
@@ -23,7 +19,7 @@
   /* --- Type tokens --- */
   --font-display: "Archivo", sans-serif;       /* logo, headline banner */
   --font-body: "IBM Plex Sans", sans-serif;    /* nav, paragraphs */
-  --font-mono: "IBM Plex Mono", monospace;     /* status text, meta labels */
+  --font-mono: "IBM Plex Mono", Inter;     /* status text, meta labels */
 
   /* --- Layout tokens --- */
   --container-width: 1160px;
@@ -37,6 +33,7 @@
 }
 
 body {
+  background-color: #14171a;
   margin: 0;
   background: var(--bg);
   color: var(--ink);
@@ -97,22 +94,8 @@ ul {
 /* Status pill — the signature motif: a live "all systems operational"
    indicator, borrowed from CI / status-page UI. Reused (in different
    sizes) in both the header and the footer. */
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--accent-ink);
-}
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 0 rgba(23, 178, 106, 0.5);
-  animation: pulse-ring 2.2s ease-out infinite;
-}
+
+
 @keyframes pulse-ring {
   0% { box-shadow: 0 0 0 0 rgba(23, 178, 106, 0.45); }
   70% { box-shadow: 0 0 0 7px rgba(23, 178, 106, 0); }
@@ -124,6 +107,7 @@ ul {
    ========================================================================== */
 
 .site-header {
+  background-color:#17b26a;
   position: sticky;
   top: 0;
   z-index: 100;
@@ -423,3 +407,66 @@ ul {
     grid-template-columns: 1fr;
   }
 }
+
+
+form{
+
+  margin: 0;
+  padding: 24px;
+  box-sizing: border-box;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+fieldset {
+  border: black;
+  border-radius: 60px;
+  padding: 44px 40px 44px;
+  background-color: #ffffff;
+  box-shadow: 0 20px 50px rgba(6, 20, 36, 0.35);
+  width: 100%;
+  max-width: 420px;
+  position: fixed;
+    }
+
+    legend {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  padding: 0  ;
+  margin-bottom: 20px;
+  width: 100%;
+  text-align: center;
+    }
+    input[type="text"],
+    input[type="password"] {
+      text-align: center;
+      width: 100%;
+      padding: 20px 24px;
+      margin: 15px ; 
+      box-sizing: border-box;
+      border: 2px solid #854242;
+      border-radius: 6px;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+    }
+    input:focus {
+      border-color: #3498db;
+      outline: none;
+      box-shadow: 0 0 5px rgba(52, 152, 219, 0.5);
+    }
+   
+
+
+
+
+
+
+
+
+
+
+
