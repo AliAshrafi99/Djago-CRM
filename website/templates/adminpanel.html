@@ -1,0 +1,381 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>داشبورد مدیریت | CRM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{%static 'css/style2.css'%}" />
+
+</head>
+<body>
+<div class="wrap">
+
+  <div class="console">
+    <div class="console-time">
+      <span class="clock mono" id="liveClock">--:--:--</span>
+      <div class="console-date">
+        <b id="liveDateFa">در حال بارگذاری...</b>
+        <span id="liveDateGreg" class="mono"></span>
+      </div>
+    </div>
+    <div class="console-stats">
+      <div class="chip"><span class="dot amber"></span>کاربران آنلاین <b id="statActiveUsers">—</b></div>
+      <div class="chip"><span class="dot teal"></span>تسک‌های باز <b id="statOpenTasks">—</b></div>
+      <div class="chip"><span class="dot red"></span>عقب‌افتاده <b id="statOverdue">—</b></div>
+    </div>
+  </div>
+
+ 
+    <div class="toolbar-actions">
+      <button class="btn btn-success" onclick="openClientModal()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#394A64" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg>
+        افزودن مشتری جدید
+      </button>
+      <button class="btn btn-ghost" onclick="openNoteModal()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F8F5FC" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        ثبت یادداشت
+      </button>
+      {% if is_admin %}
+      <button class="btn btn-primary" onclick="openTaskModal()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#394A64" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+        ارجاع تسک جدید
+      </button>
+    
+      <a href="/logout/" class="btn btn-success">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#394A64" stroke-width="2.2">
+    </svg>
+    خروج
+</a>
+      {% endif %}
+    </div>
+  </div>
+ 
+
+  <div class="grid-top">
+    <div class="card">
+      <div class="card-head">
+        <h2> وضعیت پرسنل</h2>
+        <span class="count">{{ profiles.count }} کاربر</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>کاربر</th>
+            <th>وضعیت</th>
+            <th>تسک باز</th>
+            <th>آخرین فعالیت</th>
+            <th>عملیات</th>
+          </tr>
+        </thead>
+        <tbody id="usersTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>گزارش اقدامات اخیر</h2>
+        <span class="count">زنده</span>
+      </div>
+      <ul class="feed" id="activityFeed"></ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>{% if is_admin %}لیست کل تسک‌های شرکت{% else %}تسک‌های محول شده به من{% endif %}</h2>
+      <span class="count" id="taskCountBadge">۰ تسک</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>عنوان تسک</th>
+          <th>مسئول</th>
+          <th>اولویت</th>
+          <th>مهلت انجام</th>
+          <th>وضعیت</th>
+        </tr>
+      </thead>
+      <tbody id="tasksTableBody"></tbody>
+    </table>
+  </div>
+
+  <div class="grid-bottom">
+    <div class="card">
+      <div class="card-head">
+        <h2>پرونده مشتریان ثبت شده</h2>
+        <span class="count" id="clientCountBadge">۰ نفر</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>نام مشتری</th>
+            <th>تلفن</th>
+            <th>شرکت / ثبت‌کننده</th>
+          </tr>
+        </thead>
+        <tbody id="clientsTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>یادداشت‌ها و پیگیری‌ها</h2>
+        <span class="count">اخیر</span>
+      </div>
+      <ul class="notes-list" id="notesFeed"></tbody>
+    </div>
+  </div>
+
+</div>
+
+<div class="overlay" id="taskOverlay">
+  <div class="modal">
+    <h3>ارجاع تسک جدید</h3>
+    <p class="sub">تسک را برای یکی از پرسنل تعریف کنید</p>
+    <div class="field">
+      <label for="taskUser">کاربر مسئول</label>
+      <select id="taskUser">
+        {% for profile in profiles %}
+          <option value="{{ profile.user.get_full_name|default:profile.user.username }}">{{ profile.user.get_full_name|default:profile.user.username }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="taskTitle">عنوان تسک</label>
+      <input id="taskTitle" type="text" placeholder="مثلاً: هماهنگی قرار جلسه">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="taskPriority">اولویت</label>
+        <select id="taskPriority">
+          <option value="low">کم</option>
+          <option value="mid" selected>متوسط</option>
+          <option value="high">زیاد</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="taskDue">مهلت انجام</label>
+        <input id="taskDue" type="text" placeholder="مثلاً: ۱۴۰۵/۰۵/۱۰">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeAllModals()">انصراف</button>
+      <button class="btn btn-primary" onclick="submitTask()">ثبت تسک</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="clientOverlay">
+  <div class="modal">
+    <h3>ثبت مشتری جدید</h3>
+    <p class="sub">اطلاعات مشتری جدید را در سیستم CRM ذخیره کنید</p>
+    <div class="field">
+      <label for="clientName">نام و نام‌خانوادگی مشتری *</label>
+      <input id="clientName" type="text" placeholder="مثلاً: رضا علوی">
+    </div>
+    <div class="field">
+      <label for="clientPhone">شماره تماس *</label>
+      <input id="clientPhone" type="text" placeholder="مثلاً: 09123456789">
+    </div>
+    <div class="field">
+      <label for="clientCompany">نام شرکت / برند (اختیاری)</label>
+      <input id="clientCompany" type="text" placeholder="مثلاً: شرکت دیجی‌کالا">
+    </div>
+    <div class="field">
+      <label for="clientEmail">ایمیل (اختیاری)</label>
+      <input id="clientEmail" type="email" placeholder="example@mail.com">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeAllModals()">انصراف</button>
+      <button class="btn btn-success" onclick="submitClient()">ذخیره مشتری</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="noteOverlay">
+  <div class="modal">
+    <h3>ثبت یادداشت جدید</h3>
+    <p class="sub">یادداشت پیگیری خود را بنویسید</p>
+    <div class="field">
+      <label for="noteClient">مشتری مرتبط (اختیاری)</label>
+      <select id="noteClient">
+        <option value="">یادداشت عمومی (بدون اتصال به مشتری)</option>
+        {% for c in all_clients %}
+          <option value="{{ c.id }}">{{ c.name }} {% if c.company %}({{ c.company }}){% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="noteText">متن یادداشت / گزارش پیگیری *</label>
+      <textarea id="noteText" placeholder="مثلاً: با مشتری صحبت شد، درخواست تخفیف داشتند..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeAllModals()">انصراف</button>
+      <button class="btn btn-primary" onclick="submitNote()">ثبت یادداشت</button>
+    </div>
+  </div>
+</div>
+<script>
+/* ================= Live Jalali Date & Clock ================= */
+function gregorianToJalali(gy, gm, gd) {
+  var g_d_m = [0,31,59,90,120,151,181,212,243,273,304,334];
+  var jy = (gy <= 1600) ? 0 : 979; gy -= (gy <= 1600) ? 621 : 1600;
+  var gy2 = (gm > 2) ? (gy + 1) : gy;
+  var days = (365 * gy) + (parseInt((gy2 + 3) / 4)) - (parseInt((gy2 + 99) / 100)) + (parseInt((gy2 + 399) / 400)) - 80 + gd + g_d_m[gm - 1];
+  jy += 33 * (parseInt(days / 12053)); days %= 12053; jy += 4 * (parseInt(days / 1461)); days %= 1461;
+  if (days > 365) { jy += parseInt((days - 1) / 365); days = (days - 1) % 365; }
+  var jm = (days < 186) ? 1 + parseInt(days / 31) : 7 + parseInt((days - 186) / 30);
+  var jd = 1 + ((days < 186) ? (days % 31) : ((days - 186) % 30)); return [jy, jm, jd];
+}
+var faMonths = ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+var faWeekdays = ["یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه","شنبه"];
+var faDigits = ["۰","۱","۲","۳","۴","۵","۶","۷","۸","۹"];
+function toFaNum(n){ return String(n).split("").map(function(c){ return /\d/.test(c) ? faDigits[c] : c; }).join(""); }
+function pad(n){ return n < 10 ? "0"+n : ""+n; }
+function updateClock(){
+  var now = new Date(); var j = gregorianToJalali(now.getFullYear(), now.getMonth()+1, now.getDate()); var weekday = faWeekdays[now.getDay()];
+  document.getElementById('liveClock').textContent = toFaNum(pad(now.getHours())+":"+pad(now.getMinutes())+":"+pad(now.getSeconds()));
+  document.getElementById('liveDateFa').textContent = weekday + "، " + toFaNum(j[2]) + " " + faMonths[j[1]-1] + " " + toFaNum(j[0]);
+  document.getElementById('liveDateGreg').textContent = now.toISOString().slice(0,10);
+}
+updateClock(); setInterval(updateClock, 1000);
+
+/* ================= دریافت داده‌های زنده از جنگو ================= */
+var users = {{ users_json|safe }};
+var tasks = {{ tasks_json|safe }};
+var activity = {{ activity_json|safe }};
+var clients = {{ clients_json|safe }};
+var notes = {{ notes_json|safe }};
+var isUserAdmin = {{ is_admin|yesno:"true,false" }};
+
+document.getElementById('taskCountBadge').textContent = toFaNum(tasks.length) + " تسک";
+document.getElementById('clientCountBadge').textContent = toFaNum(clients.length) + " نفر";
+
+function initials(name){ var parts = name.trim().split(" "); return (parts[0][0] || "") + (parts[1] ? parts[1][0] : ""); }
+
+function renderUsers(){
+  var body = document.getElementById('usersTableBody');
+  body.innerHTML = users.map(function(u){
+    var actionsHtml = isUserAdmin ? 
+      ('<td data-label="عملیات"><div class="row-actions">'
+      +   '<button class="icon-btn" title="ارجاع تسک" onclick="openTaskModal(\''+u.name+'\')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button>'
+      + '</div></td>') : '<td data-label="عملیات">—</td>';
+
+    return '<tr>'
+      + '<td data-label="کاربر"><div class="user-cell">'
+      +   ''
+      +   '<div><div class="name">'+u.name+'</div><div class="role">'+u.role+'</div></div>'
+      + '</div></td>'
+      + '<td data-label="وضعیت"><span class="status '+(u.online?'online':'offline')+'"><span class="dot"></span>'+(u.online?'آنلاین':'آفلاین')+'</span></td>'
+      + '<td data-label="تسک باز"><span class="task-badge">'+toFaNum(u.tasks)+'</span></td>'
+      + '<td data-label="آخرین فعالیت" class="mono">'+u.last+'</td>'
+      + actionsHtml + '</tr>';
+  }).join('');
+}
+
+var priorityLabel = {high:"زیاد", mid:"متوسط", low:"کم"};
+var statusLabel = {progress:"در حال انجام", done:"انجام شده", overdue:"عقب‌افتاده"};
+
+function renderTasks(){
+  document.getElementById('tasksTableBody').innerHTML = tasks.map(function(t){
+    return '<tr><td style="font-weight:600;">'+t.title+'</td><td>'+t.user+'</td><td><span class="priority '+t.priority+'">'+priorityLabel[t.priority]+'</span></td><td class="mono">'+t.due+'</td><td><span class="tstatus '+t.status+'">'+statusLabel[t.status]+'</span></td></tr>';
+  }).join('');
+}
+
+function renderActivity(){
+  var colorMap = {teal:"var(--teal)", amber:"var(--accent)", red:"var(--red)"};
+  document.getElementById('activityFeed').innerHTML = activity.map(function(a){
+    return '<li><span class="fdot" style="background:'+colorMap[a.type]+'"></span><div><div class="ftext"><b>'+a.who+'</b> '+a.what+'</div><div class="ftime mono">'+a.time+'</div></div></li>';
+  }).join('');
+}
+
+function renderClients(){
+  document.getElementById('clientsTableBody').innerHTML = clients.map(function(c){
+    return '<tr><td style="font-weight:600; color:var(--teal);">'+c.name+'</td><td class="mono">'+toFaNum(c.phone)+'</td><td>'+c.company+' <span style="font-size:11px; color:var(--ink-faint);">('+c.by+')</span></td></tr>';
+  }).join('');
+}
+
+function renderNotes(){
+  document.getElementById('notesFeed').innerHTML = notes.map(function(n){
+    return '<li><div class="note-meta"><span>نویسنده: <b>'+n.author+'</b></span><span>مرتبط با: <b style="color:var(--teal)">'+n.client+'</b></span></div><div class="note-text">'+n.text+'</div><div style="font-size:11px; text-align:left; color:var(--ink-faint);" class="mono">'+n.time+'</div></li>';
+  }).join('');
+}
+
+function renderStats(){
+  document.getElementById('statActiveUsers').textContent = toFaNum(users.filter(function(u){return u.online;}).length) + '/' + toFaNum(users.length);
+  document.getElementById('statOpenTasks').textContent = toFaNum(tasks.filter(function(t){return t.status==='progress';}).length);
+  document.getElementById('statOverdue').textContent = toFaNum(tasks.filter(function(t){return t.status==='overdue';}).length);
+}
+
+// رندر کل بخش‌ها
+renderUsers(); renderTasks(); renderActivity(); renderClients(); renderNotes(); renderStats();
+
+/* ================= منطق باز و بسته شدن مودال‌ها ================= */
+function openTaskModal(userName){ 
+  // گارد امنیتی: اگر کاربر ادمین یا سوپرادمین نباشد، مودال ارجاع تسک اصلاً باز نخواهد شد
+  if(!isUserAdmin) {
+    return;
+  }
+  closeAllModals(); 
+  document.getElementById('taskOverlay').classList.add('open'); 
+  if(userName) document.getElementById('taskUser').value = userName; 
+}
+
+function openClientModal(){ closeAllModals(); document.getElementById('clientOverlay').classList.add('open'); }
+function openNoteModal(){ closeAllModals(); document.getElementById('noteOverlay').classList.add('open'); }
+function closeAllModals(){ document.querySelectorAll('.overlay').forEach(el => el.classList.remove('open')); }
+
+/* ================= ارسال فرم‌ها به جنگو (Fetch API) ================= */
+function submitTask(){
+  // گارد امنیتی فرانت‌اند برای جلوگیری از دور زدن و ارسال درخواست ثبت تسک
+  if(!isUserAdmin) {
+    alert('شما دسترسی لازم برای ارجاع تسک را ندارید.');
+    return;
+  }
+
+  var title = document.getElementById('taskTitle').value.trim();
+  if(!title){ document.getElementById('taskTitle').focus(); return; }
+  fetch('/dashboard/tasks/create/', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      title: title, user: document.getElementById('taskUser').value,
+      priority: document.getElementById('taskPriority').value, due: document.getElementById('taskDue').value.trim()
+    })
+  }).then(res => res.json()).then(data => { if(data.status === 'success') window.location.reload(); else alert(data.message); });
+}
+
+function submitClient(){
+  var name = document.getElementById('clientName').value.trim();
+  var phone = document.getElementById('clientPhone').value.trim();
+  if(!name || !phone){ alert('پر کردن نام و تلفن مشتری الزامی است.'); return; }
+  fetch('/dashboard/clients/create/', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      name: name, phone: phone,
+      company: document.getElementById('clientCompany').value.trim(), email: document.getElementById('clientEmail').value.trim()
+    })
+  }).then(res => res.json()).then(data => { if(data.status === 'success') window.location.reload(); else alert(data.message); });
+}
+
+function submitNote(){
+  var text = document.getElementById('noteText').value.trim();
+  if(!text){ alert('متن یادداشت نمی‌تواند خالی باشد.'); return; }
+  fetch('/dashboard/notes/create/', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ client_id: document.getElementById('noteClient').value, text: text })
+  }).then(res => res.json()).then(data => { if(data.status === 'success') window.location.reload(); else alert(data.message); });
+}
+
+document.querySelectorAll('.overlay').forEach(ov => ov.addEventListener('click', function(e){ if(e.target === this) closeAllModals(); }));
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeAllModals(); });
+</script>
+
+
+
+<!-- <script src="{%static 'js/script2.js'%}"></script> --> -->
+</body>
+</html>
