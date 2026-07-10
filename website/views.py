@@ -48,7 +48,7 @@ def admin_dashboard(request):
     user = request.user
 
     # ۱. بررسی سطح دسترسی: آیا کاربر مدیر است یا کارمند عادی؟
-    is_admin = user.is_superuser or user.is_staff
+    is_admin = user.is_superuser 
 
     # ۲. فیلتر کردن لیست کاربران (پرسنل)
     if is_admin:
