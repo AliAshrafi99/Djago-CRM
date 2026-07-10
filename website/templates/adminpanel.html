@@ -29,7 +29,7 @@
     </div>
   </div>
 
- 
+  <div class="toolbar">
     <div class="toolbar-actions">
       <button class="btn btn-success" onclick="openClientModal()">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#394A64" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg>
@@ -46,15 +46,9 @@
       </button>
       {% endif %}
     
-      <a href="/logout/" class="btn btn-success">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#394A64" stroke-width="2.2">
-    </svg>
-    خروج
-</a>
-      
+      <a href="/logout/" class="btn btn-success">خروج</a>
     </div>
   </div>
- 
 
   <div class="grid-top">
     <div class="card">
@@ -127,7 +121,7 @@
         <h2>یادداشت‌ها و پیگیری‌ها</h2>
         <span class="count">اخیر</span>
       </div>
-      <ul class="notes-list" id="notesFeed"></tbody>
+      <ul class="notes-list" id="notesFeed"></ul>
     </div>
   </div>
 
@@ -140,8 +134,8 @@
     <div class="field">
       <label for="taskUser">کاربر مسئول</label>
       <select id="taskUser">
-        {% for profile in profiles %}
-          <option value="{{ profile.user.get_full_name|default:profile.user.username }}">{{ profile.user.get_full_name|default:profile.user.username }}</option>
+        {% for profile in all_profiles %}
+          <option value="{{ profile.id }}">{{ profile.user.get_full_name|default:profile.user.username }}</option>
         {% endfor %}
       </select>
     </div>
@@ -220,6 +214,7 @@
     </div>
   </div>
 </div>
+
 <script>
 /* ================= Live Jalali Date & Clock ================= */
 function gregorianToJalali(gy, gm, gd) {
@@ -256,19 +251,17 @@ var isUserAdmin = {{ is_admin|yesno:"true,false" }};
 document.getElementById('taskCountBadge').textContent = toFaNum(tasks.length) + " تسک";
 document.getElementById('clientCountBadge').textContent = toFaNum(clients.length) + " نفر";
 
-function initials(name){ var parts = name.trim().split(" "); return (parts[0][0] || "") + (parts[1] ? parts[1][0] : ""); }
-
 function renderUsers(){
   var body = document.getElementById('usersTableBody');
   body.innerHTML = users.map(function(u){
+    // تغییر یافت: به تابع openTaskModal مقدار عددی u.id پاس داده می‌شود
     var actionsHtml = isUserAdmin ? 
       ('<td data-label="عملیات"><div class="row-actions">'
-      +   '<button class="icon-btn" title="ارجاع تسک" onclick="openTaskModal(\''+u.name+'\')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button>'
+      +   '<button class="icon-btn" title="ارجاع تسک" onclick="openTaskModal('+u.id+')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button>'
       + '</div></td>') : '<td data-label="عملیات">—</td>';
 
     return '<tr>'
       + '<td data-label="کاربر"><div class="user-cell">'
-      +   ''
       +   '<div><div class="name">'+u.name+'</div><div class="role">'+u.role+'</div></div>'
       + '</div></td>'
       + '<td data-label="وضعیت"><span class="status '+(u.online?'online':'offline')+'"><span class="dot"></span>'+(u.online?'آنلاین':'آفلاین')+'</span></td>'
@@ -312,18 +305,22 @@ function renderStats(){
   document.getElementById('statOverdue').textContent = toFaNum(tasks.filter(function(t){return t.status==='overdue';}).length);
 }
 
-// رندر کل بخش‌ها
 renderUsers(); renderTasks(); renderActivity(); renderClients(); renderNotes(); renderStats();
 
 /* ================= منطق باز و بسته شدن مودال‌ها ================= */
-function openTaskModal(userName){ 
-  // گارد امنیتی: اگر کاربر ادمین یا سوپرادمین نباشد، مودال ارجاع تسک اصلاً باز نخواهد شد
+function openTaskModal(userId){ 
   if(!isUserAdmin) {
     return;
   }
   closeAllModals(); 
   document.getElementById('taskOverlay').classList.add('open'); 
-  if(userName) document.getElementById('taskUser').value = userName; 
+  
+  // تنظیم صحیح منوی کشویی بر اساس شناسه دریافتی عددی یا انتخاب اولین نفر پیش‌فرض
+  if(userId) {
+    document.getElementById('taskUser').value = userId; 
+  } else {
+    document.getElementById('taskUser').selectedIndex = 0;
+  }
 }
 
 function openClientModal(){ closeAllModals(); document.getElementById('clientOverlay').classList.add('open'); }
@@ -332,7 +329,6 @@ function closeAllModals(){ document.querySelectorAll('.overlay').forEach(el => e
 
 /* ================= ارسال فرم‌ها به جنگو (Fetch API) ================= */
 function submitTask(){
-  // گارد امنیتی فرانت‌اند برای جلوگیری از دور زدن و ارسال درخواست ثبت تسک
   if(!isUserAdmin) {
     alert('شما دسترسی لازم برای ارجاع تسک را ندارید.');
     return;
@@ -343,8 +339,10 @@ function submitTask(){
   fetch('/dashboard/tasks/create/', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
-      title: title, user: document.getElementById('taskUser').value,
-      priority: document.getElementById('taskPriority').value, due: document.getElementById('taskDue').value.trim()
+      title: title, 
+      user: document.getElementById('taskUser').value, // ارسال ID عددی کاربر
+      priority: document.getElementById('taskPriority').value, 
+      due: document.getElementById('taskDue').value.trim()
     })
   }).then(res => res.json()).then(data => { if(data.status === 'success') window.location.reload(); else alert(data.message); });
 }
@@ -374,9 +372,5 @@ function submitNote(){
 document.querySelectorAll('.overlay').forEach(ov => ov.addEventListener('click', function(e){ if(e.target === this) closeAllModals(); }));
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeAllModals(); });
 </script>
-
-
-
-<!-- <script src="{%static 'js/script2.js'%}"></script> --> -->
 </body>
 </html>

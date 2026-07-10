@@ -66,7 +66,7 @@ WSGI_APPLICATION = 'dcrm.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'dcrm',
+        'NAME': 'dcrm2',
         'USER': 'root',
         'PASSWORD': '2270125452',
         'HOST': 'localhost',

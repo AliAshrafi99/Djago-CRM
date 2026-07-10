@@ -1,6 +1,4 @@
 from django.db import models
-
-from django.db import models
 from django.contrib.auth.models import User
 
 # ۱. جدول مشخصات تکمیلی کاربران
@@ -20,13 +18,26 @@ class UserProfile(models.Model):
     def __str__(self):
         return self.user.get_full_name() or self.user.username
 
-# ۲. جدول تسک‌ها
+# ۲. جدول تسک‌ها (فقط یک بار تعریف می‌شود)
 
 
 class Task(models.Model):
-    PRIORITY_CHOICES = [('low', 'کم'), ('mid', 'متوسط'), ('high', 'زیاد')]
-    STATUS_CHOICES = [('progress', 'در حال انجام'),
-                      ('done', 'انجام شده'), ('overdue', 'عقب‌افتاده')]
+    PRIORITY_CHOICES = [
+        ('low', 'کم'),
+        ('mid', 'متوسط'),
+        ('high', 'زیاد'),
+    ]
+    STATUS_CHOICES = [
+        ('progress', 'در حال انجام'),
+        ('done', 'انجام شده'),
+        ('overdue', 'عقب‌افتاده'),
+    ]
+    STAGE_CHOICES = [
+        ('assigned', 'محول شده'),
+        ('progress', 'در حال انجام'),
+        ('review', 'در بازبینی'),
+        ('done', 'انجام شده'),
+    ]
 
     title = models.CharField(max_length=255, verbose_name="عنوان تسک")
     description = models.TextField(
@@ -35,9 +46,11 @@ class Task(models.Model):
         UserProfile, on_delete=models.CASCADE, related_name='tasks', verbose_name="مسئول تسک")
     priority = models.CharField(
         max_length=10, choices=PRIORITY_CHOICES, default='mid', verbose_name="اولویت")
-    due_date = models.CharField(max_length=50, verbose_name="مهلت انجام")
+    due_date = models.CharField(max_length=50, blank=True, default="—", verbose_name="مهلت انجام")
     status = models.CharField(
         max_length=15, choices=STATUS_CHOICES, default='progress', verbose_name="وضعیت")
+    stage = models.CharField(
+        max_length=10, choices=STAGE_CHOICES, default='assigned', verbose_name="مرحله")
 
     def __str__(self):
         return self.title

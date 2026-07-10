@@ -1,15 +1,13 @@
-
 import json
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_exempt
 from django.http import JsonResponse
 from django.contrib import messages
-from .models import UserProfile, Task, ActivityLog, Client, Note
+from .models import UserProfile, Task, ActivityLog, Client, Note 
 
 # ================= مدیریت ورود و خروج =================
-
 
 def home(request):
     if request.user.is_authenticated:
@@ -31,7 +29,6 @@ def home(request):
 
 
 def login_user(request):
-    # ریدایرکت مستقیم به صفحه خانه برای جلوگیری از سردرگمی کاربر
     return redirect('home')
 
 
@@ -47,10 +44,9 @@ def logout_user(request):
 def admin_dashboard(request):
     user = request.user
 
-    # ۱. بررسی سطح دسترسی: آیا کاربر مدیر است یا کارمند عادی؟
-    is_admin = user.is_superuser 
+    # اصلاح شد: اگر کاربر دسترسی Staff (کارمند مدیریت) هم داشته باشد، ادمین محسوب می‌شود
+    is_admin = user.is_superuser or user.is_staff 
 
-    # ۲. فیلتر کردن لیست کاربران (پرسنل)
     if is_admin:
         profiles = UserProfile.objects.all()
     else:
@@ -59,6 +55,7 @@ def admin_dashboard(request):
     users_list = []
     for p in profiles:
         users_list.append({
+            "id": p.id,  # اضافه شدن ID پرسنل برای استفاده در فرانت‌اندر
             "name": p.user.get_full_name() or p.user.username,
             "role": p.role,
             "online": p.is_online,
@@ -67,12 +64,10 @@ def admin_dashboard(request):
             "color": p.avatar_color
         })
 
-    # ۳. فیلتر کردن تسک‌ها (مدیر همه را می‌بیند، کارمند فقط تسک‌های خودش)
     if is_admin:
         tasks_queryset = Task.objects.all().order_by('-id')
     else:
-        tasks_queryset = Task.objects.filter(
-            assigned_to__user=user).order_by('-id')
+        tasks_queryset = Task.objects.filter(assigned_to__user=user).order_by('-id')
 
     tasks_list = []
     for t in tasks_queryset:
@@ -81,16 +76,15 @@ def admin_dashboard(request):
             "user": t.assigned_to.user.get_full_name() or t.assigned_to.user.username,
             "priority": t.priority,
             "due": t.due_date,
-            "status": t.status
+            "status": t.status,
+            "stage": t.stage,
         })
 
-    # ۴. فیلتر کردن اقدامات اخیر
     if is_admin:
         activities = ActivityLog.objects.all().order_by('-id')[:10]
     else:
         user_display_name = user.get_full_name() or user.username
-        activities = ActivityLog.objects.filter(
-            who=user_display_name).order_by('-id')[:10]
+        activities = ActivityLog.objects.filter(who=user_display_name).order_by('-id')[:10]
 
     activity_list = []
     for a in activities:
@@ -101,7 +95,6 @@ def admin_dashboard(request):
             "type": a.type_choice
         })
 
-    # ۵. فیلتر کردن مشتریان بر اساس نقش (اصلاح تداخل)
     if is_admin:
         all_clients = Client.objects.all().order_by('-id')
     else:
@@ -117,7 +110,6 @@ def admin_dashboard(request):
             "by": c.created_by.get_full_name() or c.created_by.username if c.created_by else "سیستم"
         })
 
-    # ۶. فیلتر کردن یادداشت‌ها بر اساس نقش (اصلاح تداخل)
     if is_admin:
         all_notes = Note.objects.all().order_by('-id')[:10]
     else:
@@ -132,7 +124,6 @@ def admin_dashboard(request):
             "time": str(n.created_at)
         })
 
-    # ۷. بسته‌بندی نهایی تمام داده‌ها و ارسال به صورت متن امن JSON به همراه متغیرهای تمپلیت
     context = {
         'users_json': json.dumps(users_list, ensure_ascii=False),
         'tasks_json': json.dumps(tasks_list, ensure_ascii=False),
@@ -140,12 +131,9 @@ def admin_dashboard(request):
         'clients_json': json.dumps(clients_list, ensure_ascii=False),
         'notes_json': json.dumps(notes_list, ensure_ascii=False),
 
-        # این گزینه‌ها برای درست کار کردن منوهای فرانت‌اندر (Dropdown) الزامی هستند:
         'all_clients': Client.objects.all() if is_admin else Client.objects.filter(created_by=user),
-
-        # اصلاح شد: حالا کارمندان عادی بقیه پرسنل را در متغیر تمپلیت نمی‌بینند
         'profiles': profiles,
-
+        'all_profiles': UserProfile.objects.all(),  # متغیر جدید برای لود همیشگی تمام کارمندان در مودال تسک
         'is_admin': is_admin,
     }
 
@@ -157,14 +145,12 @@ def admin_dashboard(request):
 @csrf_exempt
 @login_required(login_url='home')
 def create_task_api(request):
-    """ثبت تسک جدید - فقط برای ادمین و سوپرادمین مجاز است"""
     if not (request.user.is_superuser or request.user.is_staff):
         return JsonResponse({'status': 'error', 'message': 'شما دسترسی ادمین برای واگذاری تسک را ندارید.'}, status=403)
 
     if request.method == 'POST':
         try:
             data = json.loads(request.body)
-            # این فیلد در فرانت شما نام یا شناسه است
             user_identifier = data.get('user')
             title = data.get('title')
             priority = data.get('priority', 'mid')
@@ -173,11 +159,10 @@ def create_task_api(request):
             if not title or not user_identifier:
                 return JsonResponse({'status': 'error', 'message': 'وارد کردن عنوان و انتخاب کارمند الزامی است.'}, status=400)
 
-            # جستجوی هوشمند بر اساس شناسه یا نام پرسنل
             profile = None
+            # جستجوی هوشمند بر اساس شناسه عددی (ID) که در نسخه جدید ارسال می‌شود
             if str(user_identifier).isdigit():
-                profile = UserProfile.objects.filter(
-                    id=int(user_identifier)).first()
+                profile = UserProfile.objects.filter(id=int(user_identifier)).first()
 
             if not profile:
                 for p in UserProfile.objects.all():
@@ -189,7 +174,6 @@ def create_task_api(request):
             if not profile:
                 return JsonResponse({'status': 'error', 'message': 'کاربر مورد نظر یافت نشد.'}, status=400)
 
-            # ذخیره تسک در دیتابیس
             Task.objects.create(
                 title=title,
                 assigned_to=profile,
@@ -198,7 +182,6 @@ def create_task_api(request):
                 status='progress'
             )
 
-            # ثبت در فعالیت‌های اخیر
             admin_name = request.user.get_full_name() or request.user.username
             ActivityLog.objects.create(
                 who=admin_name,
@@ -217,7 +200,6 @@ def create_task_api(request):
 @csrf_exempt
 @login_required(login_url='home')
 def create_client_api(request):
-    """افزودن مشتری جدید"""
     if request.method == 'POST':
         try:
             data = json.loads(request.body)
@@ -229,7 +211,6 @@ def create_client_api(request):
             if not name or not phone:
                 return JsonResponse({'status': 'error', 'message': 'نام و شماره تماس الزامی هستند.'}, status=400)
 
-            # ذخیره مشتری جدید در دیتابیس متصل به یوزر فعلی
             Client.objects.create(
                 name=name,
                 phone=phone,
@@ -238,7 +219,6 @@ def create_client_api(request):
                 created_by=request.user
             )
 
-            # ثبت در فعالیت‌های اخیر
             user_display_name = request.user.get_full_name() or request.user.username
             ActivityLog.objects.create(
                 who=user_display_name,
@@ -257,7 +237,6 @@ def create_client_api(request):
 @csrf_exempt
 @login_required(login_url='home')
 def create_note_api(request):
-    """افزودن یادداشت جدید"""
     if request.method == 'POST':
         try:
             data = json.loads(request.body)
@@ -271,7 +250,6 @@ def create_note_api(request):
             if client_id and client_id != "":
                 client_obj = Client.objects.filter(id=client_id).first()
 
-            # ذخیره یادداشت با زمان فعلی
             Note.objects.create(
                 client=client_obj,
                 author=request.user,
@@ -283,3 +261,16 @@ def create_note_api(request):
             return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
 
     return JsonResponse({'status': 'error', 'message': 'متد نامعتبر است.'}, status=405)
+
+
+@login_required
+def update_task_stage(request):
+    if request.method == 'POST':
+        data = json.loads(request.body)
+        task = get_object_or_404(Task, id=data.get('id'))
+        if not request.user.is_staff and task.assigned_to != request.user:
+            return JsonResponse({'status': 'error', 'message': 'دسترسی ندارید'}, status=403)
+        task.stage = data.get('stage')
+        task.save()
+        return JsonResponse({'status': 'success'})
+    return JsonResponse({'status': 'error'}, status=405)
